@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "2.0.0",
+  "projectMeta": {
+    "id": "proj_98a7f6c2",
+    "name": "تطبيقي الأول",
+    "bundleId": "com.appcraft.firstapp",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "direction": "rtl",
+    "theme": "dark",
+    "referenceViewport": {
+      "width": 390,
+      "height": 844
+    },
+    "iconAssetId": "asset_icon_main",
+    "permissions": [
+      "INTERNET"
+    ]
+  },
+  "assets": [
+    {
+      "id": "asset_icon_main",
+      "name": "app_icon.png",
+      "type": "image",
+      "url": "assets/app_icon.png"
+    },
+    {
+      "id": "asset_font_cairo",
+      "name": "Cairo-Bold.ttf",
+      "type": "font",
+      "url": "assets/Cairo-Bold.ttf"
+    }
+  ],
+  "screens": [
+    {
+      "id": "screen_home",
+      "name": "الرئيسية",
+      "isInitial": true,
+      "layoutMode": "hybrid",
+      "backgroundColor": "#0F172A",
+      "statusBarStyle": "light",
+      "elements": [
+        {
+          "id": "lbl_welcome",
+          "type": "Heading",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "frame": {
+            "x": 24,
+            "y": 80,
+            "width": 342,
+            "height": 48,
+            "widthMode": "fixed",
+            "heightMode": "auto"
+          },
+          "style": {
+            "text": "مرحباً بك في التطبيق",
+            "fontFamily": "Cairo-Bold",
+            "fontSize": 26,
+            "fontWeight": "bold",
+            "textColor": "#F8FAFC",
+            "textAlign": "center",
+            "backgroundColor": "transparent",
+            "borderRadius": { "tl": 0, "tr": 0, "bl": 0, "br": 0 },
+            "opacity": 1.0
+          }
+        },
+        {
+          "id": "btn_action_primary",
+          "type": "Button",
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "frame": {
+            "x": 45,
+            "y": 200,
+            "width": 300,
+            "height": 56,
+            "widthMode": "fixed",
+            "heightMode": "fixed"
+          },
+          "style": {
+            "text": "اضغط هنا للتجربة",
+            "icon": "sparkles",
+            "iconPosition": "start",
+            "fontSize": 18,
+            "fontWeight": "bold",
+            "textColor": "#FFFFFF",
+            "backgroundColor": "#2F80ED",
+            "gradient": {
+              "enabled": true,
+              "colors": ["#2F80ED", "#1D4ED8"],
+              "angle": 135
+            },
+            "padding": { "top": 12, "bottom": 12, "left": 20, "right": 20 },
+            "borderRadius": { "tl": 16, "tr": 16, "bl": 16, "br": 16 },
+            "border": { "width": 0, "color": "transparent" },
+            "shadow": {
+              "enabled": true,
+              "color": "rgba(47, 128, 237, 0.4)",
+              "offsetX": 0,
+              "offsetY": 8,
+              "blur": 16
+            },
+            "pressEffect": "scale",
+            "opacity": 1.0
+          }
+        }
+      ],
+      "variables": [
+        {
+          "id": "var_counter",
+          "name": "العداد",
+          "type": "number",
+          "initialValue": 0
+        }
+      ],
+      "blocks": [
+        {
+          "id": "blk_event_1",
+          "opcode": "event_on_click",
+          "category": "events",
+          "inputs": {
+            "ELEMENT_ID": "btn_action_primary"
+          },
+          "next": {
+            "id": "blk_var_1",
+            "opcode": "var_change_by",
+            "category": "variables",
+            "inputs": {
+              "VAR_NAME": "العداد",
+              "DELTA": 1
+            },
+            "next": {
+              "id": "blk_ui_1",
+              "opcode": "ui_set_text",
+              "category": "ui",
+              "inputs": {
+                "ELEMENT_ID": "lbl_welcome",
+                "TEXT": {
+                  "opcode": "op_join_text",
+                  "inputs": {
+                    "A": "عدد الضغطات: ",
+                    "B": {
+                      "opcode": "var_get",
+                      "inputs": { "VAR_NAME": "العداد" }
+                    }
+                  }
+                }
+              },
+              "next": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

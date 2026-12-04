@@ -1,0 +1,113 @@
+name: Build Generated Project - IPA and APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_file:
+        description: 'Path to AppCraft project.json inside this repository'
+        required: true
+        default: 'build-input/project.json'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    name: Build iOS IPA
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify project file
+        run: test -f "${{ inputs.project_file }}"
+
+      - name: Generate native SwiftUI project
+        run: python3 tools/generate.py --platform ios --input "${{ inputs.project_file }}" --output generated/ios
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: generated/ios
+        run: xcodegen generate --spec project.yml
+
+      - name: Resolve Swift packages
+        working-directory: generated/ios
+        run: xcodebuild -resolvePackageDependencies -project GeneratedProject.xcodeproj -scheme GeneratedProject
+
+      - name: Build iOS app without signing
+        working-directory: generated/ios
+        run: |
+          xcodebuild \
+            -project GeneratedProject.xcodeproj \
+            -scheme GeneratedProject \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build
+
+      - name: Package generated IPA
+        working-directory: generated/ios
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/GeneratedProject.app"
+          test -d "$APP_PATH"
+          mkdir -p output/Payload
+          cp -R "$APP_PATH" output/Payload/GeneratedProject.app
+          cd output
+          /usr/bin/zip -qry ../GeneratedProject-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Generated-unsigned-IPA
+          path: generated/ios/GeneratedProject-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify project file
+        run: test -f "${{ inputs.project_file }}"
+
+      - name: Generate native Android project
+        run: python3 tools/generate.py --platform android --input "${{ inputs.project_file }}" --output generated/android
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Build debug APK
+        working-directory: generated/android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Generated-debug-APK
+          path: generated/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

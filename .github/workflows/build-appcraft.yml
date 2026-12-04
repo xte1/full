@@ -1,0 +1,60 @@
+name: Build AppCraft Studio IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'Sources/**'
+      - 'project.yml'
+      - '.github/workflows/build-appcraft.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project AppCraftStudio.xcodeproj -scheme AppCraftStudio
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project AppCraftStudio.xcodeproj \
+            -scheme AppCraftStudio \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/AppCraftStudio.app"
+          test -d "$APP_PATH"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/AppCraftStudio.app
+          cd build/ipa
+          /usr/bin/zip -qry ../../AppCraftStudio-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppCraftStudio-unsigned-IPA
+          path: AppCraftStudio-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
